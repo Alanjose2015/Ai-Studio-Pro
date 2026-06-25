@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Studio Pro - Generador Comercial</title>
+    <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between font-sans">
+
+    <header class="p-6 border-b border-slate-900 flex justify-between items-center max-w-5xl w-full mx-auto">
+        <h1 class="text-xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">AI Studio Pro</h1>
+        <span class="text-xs bg-cyan-500/10 text-cyan-400 px-3 py-1 rounded-full border border-cyan-500/20 font-mono">v1.2 PRO</span>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto p-6 grid md:grid-cols-2 gap-8 my-auto">
+        <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-800/80 flex flex-col gap-6">
+            <div>
+                <h2 class="text-lg font-semibold text-slate-200 mb-1">Carga tu Producto</h2>
+                <p class="text-xs text-slate-400 mb-3">Sube una foto clara de tu objeto.</p>
+                <input type="file" id="fileInput" accept="image/*" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-300" onchange="convertirImagen()" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-2">Ambiente y Estilo de Fondo</label>
+                <select id="estiloInput" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                    <option value="on a luxury black marble table with dramatic golden studio lighting">Mármol Negro de Lujo</option>
+                    <option value="on a minimalist concrete podium surrounded by tropical palm leaves shadows">Podio de Cemento Minimalista</option>
+                    <option value="on a rustic wooden table with a soft out-of-focus cafe background, warm morning light">Madera Rústica / Cafetería</option>
+                    <option value="in a futuristic neon cyber-punk setting with pink and cyan ambient reflections">Cyberpunk / Iluminación Neón</option>
+                </select>
+            </div>
+
+            <button id="btnGenerar" onclick="procesarImagen()" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold p-4 rounded-xl shadow-lg shadow-cyan-500/10 cursor-pointer">
+                Generar Activo Visual ✨
+            </button>
+        </div>
+
+        <div class="bg-slate-900/30 rounded-2xl border border-slate-800/60 flex flex-col items-center justify-center p-6 min-h-[350px] relative">
+            <div id="loading" class="hidden flex flex-col items-center gap-3">
+                <div class="w-9 h-9 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+                <p class="text-sm text-slate-400">La IA está diseñando tu fondo...</p>
+            </div>
+            <div id="placeholderText" class="text-slate-500 text-sm text-center">El nuevo diseño publicitario se mostrará aquí</div>
+            <div id="resultContainer" class="hidden flex flex-col items-center gap-4 w-full">
+                <img id="resultadoImg" src="" alt="Resultado IA" class="max-h-[280px] max-w-full rounded-xl object-contain border border-slate-800">
+                <button onclick="descargarImagen()" class="bg-slate-800 text-cyan-400 border border-slate-700 text-xs font-semibold px-4 py-2.5 rounded-lg transition">📥 Descargar Imagen</button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="p-6 text-center text-xs text-slate-600 border-t border-slate-900">Termux Mobile AI Infrastructure</footer>
+
+    <script>
+        let imagenBase64String = "";
+        function convertirImagen() {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onloadend = () => { imagenBase64String = reader.result; };
+            reader.readAsDataURL(file);
+        }
+        async function procesarImagen() {
+            if (!imagenBase64String) return alert('Selecciona una foto primero.');
+            const estilo = document.getElementById('estiloInput').value;
+            const btn = document.getElementById('btnGenerar');
+            const loading = document.getElementById('loading');
+            const placeholder = document.getElementById('placeholderText');
+            const resultContainer = document.getElementById('resultContainer');
+            const resultadoImg = document.getElementById('resultadoImg');
+
+            btn.disabled = true; btn.innerText = 'Diseñando...';
+            loading.classList.remove('hidden'); placeholder.classList.add('hidden'); resultContainer.classList.add('hidden');
+
+            try {
+                const response = await fetch('/api/generar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ imagenBase64: imagenBase64String, estilo })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    resultadoImg.src = Array.isArray(data.urlResultado) ? data.urlResultado[0] : data.urlResultado;
+                    resultContainer.classList.remove('hidden');
+                } else { alert('Error: ' + data.error); placeholder.classList.remove('hidden'); }
+            } catch { alert('Error de conexión.'); placeholder.classList.remove('hidden'); }
+            finally { btn.disabled = false; btn.innerText = 'Generar Activo Visual ✨'; loading.classList.add('hidden'); }
+        }
+        function descargarImagen() { window.open(document.getElementById('resultadoImg').src, '_blank'); }
+    </script>
+</body>
+          </html>
+  
